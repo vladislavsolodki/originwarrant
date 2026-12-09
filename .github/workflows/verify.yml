@@ -1,0 +1,59 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+      - run: npm exec --yes --package=pnpm@12.28.0 -- pnpm install --frozen-lockfile
+      - run: npm exec --yes --package=pnpm@12.28.0 -- pnpm exec playwright install --with-deps chromium
+      - run: npm exec --yes --package=pnpm@12.28.0 -- pnpm exec install-electron
+      - run: sudo apt-get install -y xvfb xauth
+      - run: xvfb-run -a npm exec --yes --package=pnpm@12.28.0 -- pnpm verify
+      - run: node scripts/complexity.mjs
+      - run: mkdir -p .verification
+      - run: xvfb-run -a node scripts/runtime.mjs capture > .verification/runtime.json
+      - run: xvfb-run -a node scripts/runtime.mjs reproduce .verification/runtime.json > .verification/reproduction.json
+      - run: xvfb-run -a node scripts/runtime.mjs live > .verification/live.json
+      - name: Validate packed consumer
+        run: |
+          mkdir -p .verification/npm-consumer
+          npm pack --ignore-scripts --pack-destination .verification
+          archive="$(find "$PWD/.verification" -maxdepth 1 -name 'originwarrant-*.tgz' -print -quit)"
+          test -f "$archive"
+          cd .verification/npm-consumer
+          printf '%s\n' '{"name":"originwarrant-ci-consumer","version":"1.0.0","private":true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "$archive"
+          node_modules/.bin/originwarrant demo approved > example.json
+          node_modules/.bin/originwarrant validate example.json
+          node_modules/.bin/originwarrant replay example.json
+          cp "$GITHUB_WORKSPACE/examples/bound-counter.mjs" .
+          node bound-counter.mjs > bound.json
+          node_modules/.bin/originwarrant verify bound.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: verification
+          include-hidden-files: true
+          path: |
+            coverage-tests.xml
+            coverage/lcov.info
+            coverage/quality.json
+            .verification/runtime.json
+            .verification/reproduction.json
+            .verification/live.json

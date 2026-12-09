@@ -1,0 +1,40 @@
+body {
+  margin: 0;
+  color: #172534;
+  background: #f3f6fa;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+
+main {
+  padding: 16px 22px;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+button {
+  padding: 8px 12px;
+  margin-right: 6px;
+  border: 1px solid #264670;
+  border-radius: 4px;
+  background: #264670;
+  color: #fff;
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 3px solid #a84216;
+  outline-offset: 3px;
+}
+
+.embedded {
+  background: #fff;
+}
+
+.embedded h2 {
+  margin-bottom: 12px;
+}

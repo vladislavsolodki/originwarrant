@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="lab.css" />
+    <script defer src="embedded.js"></script>
+    <title>Embedded counter</title>
+  </head>
+  <body class="embedded">
+    <main>
+      <h2>Embedded document</h2>
+      <button id="increment">Increment counter</button>
+      <output id="outcome" aria-live="polite"></output>
+    </main>
+  </body>
+</html>

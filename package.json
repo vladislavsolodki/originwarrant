@@ -1,0 +1,74 @@
+{
+  "name": "originwarrant",
+  "version": "1.0.0-rc.1",
+  "description": "Executable security contracts for browser trust boundaries",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vladislavsolodki/originwarrant.git"
+  },
+  "keywords": [
+    "browser",
+    "security",
+    "verification",
+    "authorization",
+    "evidence"
+  ],
+  "type": "module",
+  "engines": {
+    "node": "^26.14.0"
+  },
+  "packageManager": "pnpm@12.28.0",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./report": {
+      "types": "./dist/report.d.ts",
+      "import": "./dist/report.js"
+    }
+  },
+  "bin": {
+    "originwarrant": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 src tests lab scripts examples",
+    "test": "pnpm build && vitest run",
+    "test:browser": "vitest run tests/browser.test.ts tests/multi-origin.test.ts tests/agent-browser.test.ts tests/live-variants.test.ts",
+    "test:electron": "pnpm build && vitest run tests/electron.test.ts tests/electron-live.test.ts",
+    "coverage": "node scripts/coverage.mjs",
+    "audit": "pnpm audit --audit-level high",
+    "verify": "pnpm format && pnpm typecheck && pnpm lint && pnpm build && pnpm coverage && pnpm audit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@babel/core": "8.1.5",
+    "@babel/eslint-parser": "8.1.5",
+    "@babel/plugin-syntax-typescript": "8.1.5",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "electron": "45.7.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "fast-check": "4.11.0",
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-report": "3.0.1",
+    "istanbul-reports": "3.2.0",
+    "playwright": "1.65.2",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2",
+    "v8-to-istanbul": "9.3.0",
+    "vitest": "5.1.2"
+  }
+}

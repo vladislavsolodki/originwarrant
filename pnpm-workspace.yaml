@@ -1,0 +1,8 @@
+packages:
+  - .
+allowBuilds:
+  electron: true
+  esbuild: true
+# The maintainer-pinned 45.7.0 release was verified against npm and Electron's release record.
+minimumReleaseAgeExclude:
+  - electron@45.7.0

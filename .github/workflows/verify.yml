@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,11 +19,25 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.14.0"
+          node-version: "26.15.0"
+      - run: npm install --global --ignore-scripts npm@12.2.3
       - run: npm exec --yes --package=pnpm@12.28.0 -- pnpm install --frozen-lockfile
       - run: npm exec --yes --package=pnpm@12.28.0 -- pnpm exec playwright install --with-deps chromium
       - run: npm exec --yes --package=pnpm@12.28.0 -- pnpm exec install-electron
-      - run: sudo apt-get install -y xvfb xauth
+      - run: sudo apt-get install -y apparmor xvfb xauth
+      - name: Allow Chromium and Electron to use sandbox namespaces
+        run: |
+          sudo apparmor_parser --replace <<EOF
+          abi <abi/4.0>,
+
+          profile originwarrant-ci-chromium "$HOME/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell" flags=(unconfined) {
+            userns,
+          }
+
+          profile originwarrant-ci-electron "$GITHUB_WORKSPACE/node_modules/.pnpm/electron@*/node_modules/electron/dist/electron" flags=(unconfined) {
+            userns,
+          }
+          EOF
       - run: xvfb-run -a npm exec --yes --package=pnpm@12.28.0 -- pnpm verify
       - run: node scripts/complexity.mjs
       - run: mkdir -p .verification

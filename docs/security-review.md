@@ -1,10 +1,10 @@
 # Engineering security review
 
-## Release candidate review
+## 1.0.0 review
 
-The candidate review checked the maintained authorization and evidence paths alongside distribution and CI changes. The fixed HTTPS service reevaluates session and approval at commit. Scoped evaluation compares the independently held contract and scenario. The Electron handlers remain owned by their WebContents, and the final reproduction suite checks source identity and fresh build evidence. The package uses the explicit distribution allowlist. CI has read-only checkout permissions and an explicit verification artifact list.
+The release review checked the authorization and evidence paths, package contents, and CI. The reference HTTPS service reevaluates session and approval at commit. Scoped evaluation compares the independently held contract and scenario. The Electron handlers belong to their WebContents, and the reproduction suite checks source identity and fresh build evidence. The package uses an explicit distribution allowlist. CI has read-only checkout permissions and an explicit verification artifact list.
 
-The earlier independent source reviews and their regression checks remain part of the evidence. The candidate review is an internal source and artifact review. The verified rate and scope are bounded to the reference runtime and observed fixtures.
+The release review is internal. The independent source reviews and regression checks below cover their respective changes. Verification applies to the reference runtime and observed fixtures.
 
 ## Targeted HTTPS matrix review
 

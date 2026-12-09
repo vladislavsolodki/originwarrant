@@ -27,7 +27,7 @@ Runtime capture requires a local checkout, OpenSSL, installed Playwright Chromiu
 
 ## Capability matrix
 
-Phase 3 adds native Sanitizer structure and attribute filtering using inert markup, a read-only Fetch Metadata eligibility decision, cookie withholding across a cross-site-initiated redirect, and four post-arrival authorization transitions at the account commit. Each behavior uses the Chromium or server observation appropriate to the protected effect. [Reproducible case studies](case-records.md)
+The Chromium and HTTPS suites exercise native Sanitizer structure and attribute filtering using inert markup, a read-only Fetch Metadata eligibility decision, cookie withholding across a cross-site-initiated redirect, and four post-arrival authorization transitions at the account commit. Each case uses the Chromium or server observation appropriate to the protected effect. [Reproducible case studies](case-records.md)
 
 The targeted HTTPS matrix records ordinary first-party writes with and without a session and active approval. It also records Chromium's native write preflight from a same-site peer origin and a separate site. Both preflights arrive without credentials, advertise the pending POST, and receive a denial. No POST follows either preflight. The account journal reports zero effects for those rows. The preflight tests use browser-native networking without Playwright HTTP interception so the request sequence comes from Chromium. The fixtures use owned HTTPS pages, fixed loopback host mappings, and restrictive content policies.
 
@@ -66,9 +66,7 @@ Version `1.0.0` follows the revised acceptance scope. The maintainer deferred th
 
    ```sh
    git switch -c release/1.0.0
-   git add -A -- CHANGELOG.md README.md package.json sonar-project.properties \
-     docs/release-notes-1.0.0.md \
-     docs/research.md docs/traceability.md docs/verification.md
+   git add -A -- CHANGELOG.md README.md package.json sonar-project.properties docs
    git diff --cached --check
    git commit -m "chore(release): promote OriginWarrant to 1.0.0"
    git push -u origin release/1.0.0

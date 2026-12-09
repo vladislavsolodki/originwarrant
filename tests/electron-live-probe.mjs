@@ -1,13 +1,16 @@
 import { app } from "electron";
+import { once } from "node:events";
 import { createBrowserLab } from "../lab/browser-lab.mjs";
 
 async function observe(lab, available) {
   await lab.load();
+  const contents = lab.embedded.webContents;
+  // loadURL can resolve while Chromium still marks the main frame as loading.
+  if (contents.isLoadingMainFrame()) await once(contents, "did-stop-loading");
   const approval = await lab.window.webContents.executeJavaScript(
     "globalThis.labApproval.set(true)",
   );
   if (!approval) throw new Error("Trusted control failed to approve the sample");
-  const contents = lab.embedded.webContents;
   if (!available) contents.ipc.removeHandler("originwarrant:increment");
   const before = lab.capture().revision;
   const response = await contents.executeJavaScript(

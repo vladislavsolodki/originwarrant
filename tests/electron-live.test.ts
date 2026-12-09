@@ -25,6 +25,7 @@ async function evaluate(mode: "available" | "withheld") {
   const attemptId = "attempt-1";
   let browser = "";
   let applicationResponse = "";
+  let probeError: unknown;
   const report = await runBoundContract(
     {
       contract: {
@@ -39,12 +40,18 @@ async function evaluate(mode: "available" | "withheld") {
       timeoutMs: 5000,
     },
     async ({ executionId, scenario }, signal) => {
-      const { stdout } = await launchElectron("tests/electron-live-probe.mjs", {
-        coverage: false,
-        signal,
-        args: [mode, executionId, scenario.id],
-      });
-      const snapshot = JSON.parse(stdout) as Capture;
+      let snapshot: Capture;
+      try {
+        const { stdout } = await launchElectron("tests/electron-live-probe.mjs", {
+          coverage: false,
+          signal,
+          args: [mode, executionId, scenario.id],
+        });
+        snapshot = JSON.parse(stdout) as Capture;
+      } catch (error) {
+        probeError = error;
+        throw error;
+      }
       browser = snapshot.chrome;
       applicationResponse = snapshot.response;
       const identity = { executionId: snapshot.executionId, scenarioId: snapshot.scenarioId };
@@ -71,6 +78,12 @@ async function evaluate(mode: "available" | "withheld") {
       };
     },
   );
+  if (!browser) {
+    throw new Error(
+      `Electron live probe (${mode}) did not return a capture: ${report.result.reason}`,
+      { cause: probeError },
+    );
+  }
   return {
     ...report.result,
     httpStatus: null,

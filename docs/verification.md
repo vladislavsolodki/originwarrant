@@ -58,23 +58,86 @@ The verifier binds measures to the exact submitted analysis, checks explicit ass
 
 Run `npm pack --ignore-scripts` after a successful build. Inspect the archive for the CLI, declarations, library exports, documentation, and license. Install the archive in an empty consumer directory, run the CLI examples, and compile a TypeScript import using both public entry points.
 
-Version `1.0.0-rc.1` follows the revised acceptance scope. The maintainer deferred the original minimum of 20 deliberately weakened controls. Zero eligible trials have run. The live comparison records eight detected legitimate-operation regressions and one correctly inconclusive collector fault. The runtime, case-study, security review, reproducibility, and quality requirements remain applicable. [Requirements traceability](traceability.md)
+Version `1.0.0` follows the revised acceptance scope. The maintainer deferred the original minimum of 20 deliberately weakened controls. Zero eligible trials have run. The live comparison records eight detected legitimate-operation regressions and one correctly inconclusive collector fault. The runtime, case-study, security review, reproducibility, and quality requirements remain applicable. [Requirements traceability](traceability.md)
 
 ### Maintainer release sequence
 
-1. Review the working-tree inventory, case records, and package contents. Stage only reviewed source files, commit them on the candidate branch, push that branch, and open a PR to `main`.
-2. Require the GitHub Actions check runs `verify` and `analysis` on `main`. Their workflow and job pairs are **Verify / verify** and **CodeQL / analysis**. Confirm the two checks pass on the candidate revision and inspect the six allowlisted verification artifacts.
-3. After merge, confirm both workflows pass on the release revision. Compare its source manifest, security review, and exact SonarQube analysis. Verify the archive checksum before publishing.
-4. To publish the candidate, tag that verified revision and use the npm `next` dist-tag. The checkout must contain the reviewed notes and the verified release archive must be available locally:
+1. Review the final verification manifest and the source changes, then commit the reviewed files and open a PR to `main`:
 
    ```sh
-   git tag -a v1.0.0-rc.1 -m "OriginWarrant 1.0.0-rc.1"
-   git push origin refs/tags/v1.0.0-rc.1
-   npm publish .verification/release/package/originwarrant-1.0.0-rc.1.tgz --tag next --access public
-   gh release create v1.0.0-rc.1 --verify-tag --prerelease --title "OriginWarrant 1.0.0-rc.1" --notes-file docs/release-notes-1.0.0-rc.1.md
+   git switch -c release/1.0.0
+   git add -A -- CHANGELOG.md README.md package.json sonar-project.properties \
+     docs/release-notes-1.0.0.md \
+     docs/research.md docs/traceability.md docs/verification.md
+   git diff --cached --check
+   git commit -m "chore(release): promote OriginWarrant to 1.0.0"
+   git push -u origin release/1.0.0
+   gh pr create --base main --head release/1.0.0 --title "Release OriginWarrant 1.0.0" \
+     --body-file docs/release-notes-1.0.0.md
    ```
 
-5. In a clean consumer directory, run `npm install --save-exact originwarrant@1.0.0-rc.1` and verify both public exports, CLI replay, and the bound evidence example.
-6. To promote the candidate, synchronize npm and SonarQube metadata for `1.0.0`, regenerate all local and hosted evidence on the final revision, and build and verify that revision's archive. Tag the verified revision `v1.0.0`, publish that archive to `latest`, create its GitHub release, then repeat the clean install using `originwarrant@1.0.0`.
+2. After merge, wait for **Verify / verify** and **CodeQL / analysis** on the exact final commit on `main`. Inspect the verification artifacts. Run the following in a fresh shell from the repository root. The source and check comparisons must pass before signing or publishing:
+
+   ```sh
+   set -eu
+   git switch main
+   git pull --ff-only origin main
+   release_sha=$(git rev-parse HEAD)
+   artifacts="$PWD/.verification/stable-1.0.0"
+   test -z "$(git status --porcelain)"
+
+   for check in verify analysis; do
+     result=$(gh api --method GET "repos/vladislavsolodki/originwarrant/commits/$release_sha/check-runs" \
+       -f check_name="$check" --jq '.check_runs[0].conclusion')
+     test "$result" = success
+   done
+
+   python3 - "$release_sha" "$artifacts/final-verification-manifest.json" <<'PY'
+   import hashlib
+   import json
+   import subprocess
+   import sys
+   from pathlib import Path
+
+   revision, manifest = sys.argv[1:]
+   expected = {row["path"]: row["sha256"] for row in json.loads(Path(manifest).read_text())["source"]["files"]}
+   paths = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", revision]).decode().split("\0")
+   actual = {
+       path: hashlib.sha256(subprocess.check_output(["git", "show", f"{revision}:{path}"])).hexdigest()
+       for path in paths if path
+   }
+   if actual != expected:
+       raise SystemExit("Release commit differs from the verified source inventory")
+   PY
+
+   (cd "$artifacts" && sha256sum --check SHA256SUMS)
+   git tag -s v1.0.0 "$release_sha" -m "OriginWarrant 1.0.0"
+   git verify-tag v1.0.0
+   git push origin refs/tags/v1.0.0
+   npm publish "$artifacts/originwarrant-1.0.0.tgz" --tag latest --access public
+   gh release create v1.0.0 "$artifacts/originwarrant-1.0.0.tgz" "$artifacts/SHA256SUMS" \
+     "$artifacts/final-verification-manifest.json" --verify-tag --latest \
+     --title "OriginWarrant 1.0.0" --notes-file docs/release-notes-1.0.0.md
+   ```
+
+3. Verify the registry integrity, dist-tag, GitHub release, and clean install:
+
+   ```sh
+   set -eu
+   artifacts="$PWD/.verification/stable-1.0.0"
+   expected_integrity="sha512-$(openssl dgst -sha512 -binary "$artifacts/originwarrant-1.0.0.tgz" | openssl base64 -A)"
+   test "$(npm view originwarrant@1.0.0 dist.integrity)" = "$expected_integrity"
+   test "$(npm view originwarrant dist-tags.latest)" = 1.0.0
+   gh release view v1.0.0 --json tagName,isDraft,isPrerelease,assets
+   consumer=$(mktemp -d)
+   cp examples/bound-counter.mjs "$consumer/"
+   cd "$consumer"
+   npm install --ignore-scripts --save-exact originwarrant@1.0.0
+   node --input-type=module -e 'await import("originwarrant"); await import("originwarrant/report")'
+   node_modules/.bin/originwarrant demo revocation > evidence.json
+   node_modules/.bin/originwarrant replay evidence.json
+   node bound-counter.mjs > bound.json
+   node_modules/.bin/originwarrant verify bound.json
+   ```
 
 All Git, npm registry, and GitHub release writes in this sequence are maintainer actions.

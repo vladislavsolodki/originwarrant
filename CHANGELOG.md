@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.0.0-rc.1
+## 1.0.0
 
-- Prepare the verified Chromium, Electron, and agent-driven contract workflows for maintainer review.
-- Preserve the HTTPS authorization boundary cases, scoped evidence, saved-evidence replay, and runtime reproduction.
+- Release the verified Linux Chromium, Electron, and agent-driven contract workflows.
+- Include HTTPS authorization boundary cases, scoped evidence, saved-evidence replay, and runtime reproduction.
 - Defer the original 20 deliberately weakened security-control trials by maintainer decision. The live comparison records eight detected legitimate-operation regressions and one correctly inconclusive collector fault. Eligible weakened-control trials total zero.
 
 ## 0.3.1 development preview

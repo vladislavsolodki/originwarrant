@@ -1,29 +1,45 @@
 # OriginWarrant
 
-Executable security contracts for browser trust boundaries.
+OriginWarrant is a TypeScript library and command-line tool for testing whether a browser-based operation had the effect your application allows.
 
-An application response can say an operation was denied while a protected resource changes. OriginWarrant evaluates the attempt, a bounded observation window, and a journal collected from the protected resource. It reports whether the expected effect occurred and distinguishes demonstrated violations from missing evidence.
+Suppose your app lets a user increment a counter while they have approval. Your test should establish that an approved request changes the counter once and that a request after revocation leaves it unchanged. An HTTP response saying “denied” does not establish what happened to the counter. OriginWarrant checks a record of the attempted operation and changes observed at the counter itself.
 
-## Try it locally
+## Run your first check
 
-The release candidate requires Node.js 26.14.0 or a later Node.js 26 release. In a checkout, build and run the fixed examples:
+Use Node.js 26.14.0 or a later Node.js 26 release. The built-in demos use simulated evidence, so you can run them without setting up a browser or an application.
 
 ```sh
+git clone https://github.com/vladislavsolodki/originwarrant.git
+cd originwarrant
 npm exec --yes --package=pnpm@12.28.0 -- pnpm install --frozen-lockfile
 npm exec --yes --package=pnpm@12.28.0 -- pnpm build
-node dist/cli.js demo approved > evidence.json
-node dist/cli.js verify evidence.json
-node dist/cli.js demo revocation > evidence.json
-node dist/cli.js replay evidence.json
+
+mkdir -p .verification/quickstart
+node dist/cli.js demo approved > .verification/quickstart/approved.json
+node dist/cli.js verify .verification/quickstart/approved.json
+node dist/cli.js demo revocation > .verification/quickstart/revoked.json
+node dist/cli.js replay .verification/quickstart/revoked.json
 ```
 
-The first scenario requires one committed increment. The second requires zero committed increments after approval is revoked. Each reports `PASS` when its expectation is established. Run `node dist/cli.js demo` to evaluate all model scenarios.
+Both evaluations print a result with `"verdict": "PASS"`. The approval example records one increment. The revocation example records zero. `demo` writes evidence, `verify` evaluates it, and `replay` re-evaluates it later without contacting an application. Run `node dist/cli.js demo` by itself for a summary of all built-in scenarios.
 
-## Define a contract
+To use a packaged release, download the npm archive into your project directory and run the installed command. [GitHub releases](https://github.com/vladislavsolodki/originwarrant/releases)
 
-Use `runBoundContract` with a trusted collector to obtain execution-bound evidence, or evaluate a previously collected record with `verifyObservation`. For current verification, pass the independently held execution, contract, and scenario as an expected scope. The `originwarrant/report` export provides JUnit and SARIF renderers. The [bound counter example](examples/bound-counter.mjs) shows the required dispatch and resource observations.
+```sh
+npm install ./originwarrant-1.0.0.tgz
+npx originwarrant demo approved > approved.json
+npx originwarrant verify approved.json
+```
 
-After installing the release archive, save the output of the bound counter example as `bound.json`. This TypeScript example evaluates that saved evidence via the public package:
+## Use OriginWarrant in your own test
+
+1. **Define the rule and scenario.** Name the resource and operation, then say whether the operation should change the resource. One counter rule can have separate scenarios for approval and revocation.
+2. **Collect the evidence.** Use `runBoundContract` with a collector you control. Record that the operation was sent and observe changes from a trusted source, such as a test database journal. Close the observation window after the operation has settled so the verifier can distinguish zero changes from an incomplete record.
+3. **Evaluate the result.** Call `verifyObservation`. For a live run, supply the execution ID, contract, and scenario from your test harness so the result applies to the operation you intended to test.
+
+A `PASS` establishes the expected effect within the observed window. A `FAIL` establishes that the effect differed from the expectation. `INCONCLUSIVE` means a required part of the evidence was missing or incomplete. Use `originwarrant validate <file>` to check the shape of an evidence file. The CLI and the `originwarrant/report` export can produce JUnit and SARIF for CI. [Evidence API and verdicts](docs/evidence.md)
+
+With the package installed, save the [bound counter example](examples/bound-counter.mjs) in your project and run `node bound-counter.mjs > bound.json`. This TypeScript snippet reads and evaluates the saved record:
 
 ```ts
 import { readFileSync } from "node:fs";
@@ -35,20 +51,13 @@ console.log(result.verdict);
 process.exitCode = result.verdict === "PASS" ? 0 : 1;
 ```
 
-- Chromium integrations observe real frame, DOM, content, cookie, and resource boundaries across a local HTTPS origin matrix.
-- The Electron lab uses sandboxed WebContentsView instances with isolated sessions and narrow, approval-gated IPC.
-- A fixed browser-task coordinator checks proposals and observes actual server-side effects, including revocation, session invalidation, document replacement, and expiration after the request reaches the server.
-- The runtime runner captures and reproduces the fixed lab inventory. The package CLI replays saved evidence for integration with consumer-owned harnesses.
+## Explore the reference labs
 
-Evidence comes from the caller’s trusted collection boundary. Verification is about an isolated resource and the recorded completion window. Review the [architecture and threat model](docs/architecture.md), [evidence API](docs/evidence.md), and [verification guide](docs/verification.md) before integrating it.
+The repository includes real browser and Electron tests you can use as examples for your own collectors. On Linux, the 1.0.0 suite exercises 47 sandboxed Chromium scenarios and eight sandboxed Electron scenarios. It covers browser origin and session boundaries, HTTPS writes authorized at the point of commit, and approval-gated Electron IPC. The repository runner captures and reproduces these scenarios in the lab. [Setup and verification commands](docs/verification.md) · [Case studies](docs/case-records.md)
 
-## Release candidate
+Results depend on your collectors and the observation windows they record. The reference labs cover Linux Chromium and Electron. Deliberate security-control mutation evaluation remains deferred with zero eligible trials. The live comparison measured eight legitimate-operation regressions and one inconclusive collector fault. [Architecture and threat model](docs/architecture.md) · [Requirements matrix](docs/traceability.md)
 
-Version `1.0.0-rc.1` targets Linux with sandboxed Playwright Chromium and Electron. The release suite covers 55 live browser scenarios across six security domains, including 13 agent-driven Chromium scenarios, and 92 automated tests. The HTTPS write-boundary case verifies one approved commit and zero commits after revocation, session invalidation, document replacement, or expiration following server receipt. The two cross-origin cases cover preflight rejection for the fixture's first-party-only write policy. [HTTPS case studies](docs/case-records.md)
-
-The live comparison detects eight legitimate-operation regressions and returns `INCONCLUSIVE` for one incomplete collector case. The maintainer deferred deliberate security-control mutation evaluation. Zero eligible trials have run. Verification claims depend on the trusted observers and bounded completion windows of each fixture. [Eight reproducible case studies](docs/case-records.md) · [Verification and release guide](docs/verification.md) · [Requirements matrix](docs/traceability.md)
-
-The [research notes](docs/research.md) explain overlap with existing tools. See the [security policy](SECURITY.md) for reporting issues and the [contribution guide](CONTRIBUTING.md) for local setup.
+See the [1.0.0 release notes](docs/release-notes-1.0.0.md), [research notes](docs/research.md), [security policy](SECURITY.md), and [contribution guide](CONTRIBUTING.md).
 
 ## License
 

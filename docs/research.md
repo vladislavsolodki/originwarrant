@@ -1,5 +1,9 @@
 # Technical and naming research
 
+## 1.0.0 package name check
+
+On December 9, 2026, the public npm registry returned 404 for `originwarrant` and `originwarrant@1.0.0`. Registry search returned no exact package name. This is a point-in-time check. Registry access and the right to publish under the name are determined at publication. The informal trademark searches below leave legal clearance unresolved. [npm registry](https://registry.npmjs.org/originwarrant) · [WIPO](https://branddb.wipo.int/) · [TMview](https://www.tmdn.org/tmview/)
+
 ## Release candidate checks
 
 On December 9, 2026, the npm direct lookup returned 404 and the npm package index returned no exact results. GitHub returned the existing OriginWarrant repository and an unrelated warranty tracker for the hyphenated spelling. The description search returned no matches. WIPO again returned no results for the single-word query. The earlier spaced-term search yielded a broad set. TMview did not expose a usable search field in the session. These are informal naming checks and trademark clearance remains open. [npm registry](https://registry.npmjs.org/originwarrant) · [GitHub](https://github.com/vladislavsolodki/originwarrant) · [WIPO](https://branddb.wipo.int/) · [TMview](https://www.tmdn.org/tmview/)

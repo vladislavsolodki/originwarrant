@@ -1,15 +1,15 @@
 # OriginWarrant requirements traceability
 
-## 1.0.0-rc.1 release scope
+## 1.0.0 release scope
 
-On December 9, 2026, the maintainer deferred the original minimum of 20 deliberately weakened security-control trials to a future release. The candidate focuses on verified behavior of hardened reference controls and independent effect observation. Other applicable acceptance criteria continue to apply.
+On December 9, 2026, the maintainer deferred the original minimum of 20 deliberately weakened security-control trials to a future release. Version 1.0.0 focuses on verified behavior of hardened reference controls and independent effect observation. Other applicable acceptance criteria continue to apply.
 
 | Requirement                                   | Release status            | Evidence                                                                                                                                     |
 | --------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | OW-10, 20 deliberately weakened live controls | Deferred, unimplemented   | Zero eligible trials. Eight detected legitimate-operation regressions and one correctly inconclusive collector fault are measured separately |
 | Runtime and case-study requirements           | Applicable                | The final manifest records the Chromium, Electron, and agent scenarios, the repeat runs, and the eight case studies                          |
-| Package, quality, and security verification   | Applicable                | The candidate manifest links the exact-source local and SonarQube results, source review, archive, and consumer checks                       |
-| Hosted checks and publication                 | Pending maintainer action | The repository verification guide identifies the workflows and publication commands                                                          |
+| Package, quality, and security verification   | Applicable                | The final manifest links the exact-source local and SonarQube results, source review, archive, and consumer checks                           |
+| Hosted checks and publication                 | Pending maintainer action | The final 1.0.0 revision must pass `verify` and `analysis` before publication                                                                |
 
 The sections below preserve the pre-revision acceptance decisions and their evidence.
 

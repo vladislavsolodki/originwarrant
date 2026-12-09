@@ -1,21 +1,28 @@
 # OriginWarrant 1.0.0
 
-OriginWarrant helps application teams test whether a protected effect actually occurred. A contract binds an authorized operation to a bounded observation window and a journal collected from the protected resource. This lets a test distinguish an established policy violation from an incomplete observation.
+OriginWarrant is a TypeScript library and CLI for testing what a browser action actually changed. Suppose a request reaches your server just before approval is revoked. OriginWarrant lets your test check the protected resource’s own journal to see whether the request committed. The result distinguishes confirmed behavior, a demonstrated violation, and incomplete evidence.
 
-## Integrate with your tests
+## Try it
 
-- Use `runBoundContract` to collect execution-bound evidence and `verifyObservation` to evaluate it. Supply the independently held execution, contract, and scenario when checking the current scope.
-- Replay saved version 1 and version 2 evidence with the CLI. Use JSON for tooling, JUnit for test reports, or SARIF for compatible review workflows.
-- Start with the bound counter example and use the Linux Chromium and Electron labs as references for collecting browser, server, and native observations.
+With Node.js 26.14.0 or a later Node.js 26 release, install the attached npm archive and replay the built-in revocation example. It uses simulated evidence and should report `PASS` because the counter stays unchanged.
 
-## Reproduce the reference results
+```sh
+npm install ./originwarrant-1.0.0.tgz
+npx originwarrant demo revocation > evidence.json
+npx originwarrant replay evidence.json
+```
 
-The Linux lab exercises 47 sandboxed Chromium scenarios and eight sandboxed Electron scenarios. Thirteen Chromium cases use the fixed browser-task coordinator. The HTTPS reference case observes one approved commit and zero commits when approval is revoked, the session is invalidated, the document is replaced, or the grant expires after the request reaches the server.
+## Use it in your tests
 
-The repository runner binds the fixed reproduction inventory to the source, build, and runtime versions. The package requires Node.js 26.14.0 or a later Node.js 26 release. The release archive and SHA-256 checksums accompany the release. [Verification guide](https://github.com/vladislavsolodki/originwarrant/blob/v1.0.0/docs/verification.md) · [Case studies](https://github.com/vladislavsolodki/originwarrant/blob/v1.0.0/docs/case-records.md)
+- **Check an application rule.** Use `runBoundContract` with a collector you control, then evaluate the evidence with `verifyObservation`. Supply the execution ID, contract, and scenario from your test harness to check that the evidence belongs to the intended run. [Bound counter example](https://github.com/vladislavsolodki/originwarrant/blob/v1.0.0/examples/bound-counter.mjs)
+- **Replay evidence and report results in CI.** The CLI reads saved schema versions 1 and 2. Use JSON for tools, JUnit for test reports, or SARIF for compatible review workflows. [Evidence API and verdicts](https://github.com/vladislavsolodki/originwarrant/blob/v1.0.0/docs/evidence.md)
+
+## What 1.0.0 verifies
+
+The release passed 92 automated tests. The Linux reference suite covers 47 sandboxed Playwright Chromium scenarios and eight sandboxed Electron scenarios, including 13 Chromium cases driven by the browser-task coordinator. In the HTTPS write cases, the server observes one approved commit and zero commits when approval is revoked, the session is invalidated, the document is replaced, or the grant expires after the request reaches the server. These cases exercise the fixture’s first-party-only write policy.
+
+The repository runner binds each reproduction to the source, build, and runtime versions. Five repeat runs matched all 275 recorded observations. The release includes the npm archive, SHA-256 checksums, and verification manifest. [Verification guide](https://github.com/vladislavsolodki/originwarrant/blob/v1.0.0/docs/verification.md) · [Reproducible case studies](https://github.com/vladislavsolodki/originwarrant/blob/v1.0.0/docs/case-records.md)
 
 ## Scope and limitations
 
-The reference coverage is for Linux, sandboxed Playwright Chromium, and Electron. The HTTPS request cases cover the reference fixture's first-party-only write policy. Applications need trusted collectors and contracts that describe their own authorization boundaries.
-
-Deliberately weakened security-control evaluation remains deferred, with zero eligible trials. The live comparison detected eight legitimate-operation regressions and returned `INCONCLUSIVE` for one incomplete collector case.
+Your application supplies the contract and trusted observations for its own authorization rules. The reference results cover the Linux Chromium and Electron fixtures. Deliberately weakened security-control evaluation remains deferred, with zero eligible trials. The live comparison detected eight legitimate-operation regressions and returned `INCONCLUSIVE` for one incomplete collector case.

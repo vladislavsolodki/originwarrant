@@ -1,7 +1,9 @@
 # Security policy
 
-Report vulnerabilities privately through the repository’s GitHub security reporting form when available. Include the affected revision, trust boundary, expected and actual effects, and sanitized reproduction evidence. Avoid including real credentials or customer data.
+Report suspected vulnerabilities through GitHub’s private vulnerability reporting form. Include the affected version or commit, the trust boundary, the expected and observed effects, and sanitized reproduction evidence. Keep credentials, customer data, and private recordings out of the report. [Report a vulnerability privately](https://github.com/vladislavsolodki/originwarrant/security/advisories/new)
 
-The development preview assumes a trusted harness, authenticated provenance, an isolated resource, and a defined completion window. Grant state must come from the trusted application. Use only synthetic accounts, resources, and effects in the reference lab. Keep private evidence outside tracked files and publishing artifacts.
+## Security model
 
-Use version 2 for new evidence producers. Correlation IDs bind records to an expected run and scenario. Supply an independently held contract and scenario for current verification. Collector authenticity depends on the system that supplies the records. The HTTPS fixture uses a temporary key pinned only in its test Chromium process, fixed loopback hosts, and an isolated browser context for each scenario.
+OriginWarrant 1.0.0 assumes a trusted harness, authenticated provenance, an isolated resource, and a defined completion window. Obtain grant state from the trusted application. Use synthetic accounts, resources, and effects in the reference lab.
+
+Use version 2 for new evidence producers. Correlation IDs bind the evidence to an execution and scenario. For a live check, supply the independently held execution ID, contract, and scenario. Collector authenticity depends on how the harness obtains the records. The HTTPS fixture uses fixed loopback hosts, an isolated browser context per scenario, and a temporary certificate’s public key pinned in the test Chromium process. [Architecture and threat model](docs/architecture.md)

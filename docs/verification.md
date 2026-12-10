@@ -41,7 +41,7 @@ The protected endpoint separately checks Origin, Fetch Metadata, the session, th
 | Electron on Linux                                                                           | Sandbox, partition cookie isolation, blocked navigation and permissions, validated native IPC, document replacement, simultaneous lab instances, and startup failure                                         |
 | Additional browser engines and operating systems                                            | Verification pending                                                                                                                                                                                         |
 | End-to-end CSRF policy, full sanitization, and evolving network isolation mechanisms        | Dedicated behavioral coverage pending                                                                                                                                                                        |
-| Arbitrary browser automation, provider-driven browsing, and intentionally weakened controls | Outside the preview capability set                                                                                                                                                                           |
+| Arbitrary browser automation, provider-driven browsing, and intentionally weakened controls | Outside the 1.0.0 release scope                                                                                                                                                                              |
 
 ## SonarQube
 
@@ -54,88 +54,26 @@ python3 scripts/verify-sonar.py .scannerwork/report-task.txt
 
 The verifier binds measures to the exact submitted analysis, checks explicit association with PublicProjects, checks outstanding hotspots, and evaluates the strict thresholds independently. New-code metrics may be absent on the first revision. Retain the scanner result, server evidence, source hash manifest, runtime inventory, test result, coverage report, and benchmark together.
 
-## Package and publication
+## Verify the published 1.0.0 package
 
-Run `npm pack --ignore-scripts` after a successful build. Inspect the archive for the CLI, declarations, library exports, documentation, and license. Install the archive in an empty consumer directory, run the CLI examples, and compile a TypeScript import using both public entry points.
+From a clean directory, download the npm archive and the corresponding GitHub assets. The checksum file covers the GitHub archive and manifest. The byte comparison checks that npm served the same archive.
 
-Version `1.0.0` follows the revised acceptance scope. The maintainer deferred the original minimum of 20 deliberately weakened controls. Zero eligible trials have run. The live comparison records eight detected legitimate-operation regressions and one correctly inconclusive collector fault. The runtime, case-study, security review, reproducibility, and quality requirements remain applicable. [Requirements traceability](traceability.md)
+```sh
+npm pack originwarrant@1.0.0 --ignore-scripts
+gh release download v1.0.0 --repo vladislavsolodki/originwarrant --dir github \
+  --pattern originwarrant-1.0.0.tgz --pattern SHA256SUMS \
+  --pattern final-verification-manifest.json
+(cd github && sha256sum --check SHA256SUMS)
+cmp originwarrant-1.0.0.tgz github/originwarrant-1.0.0.tgz
+```
 
-### Maintainer release sequence
+The published manifest records the source fingerprint, dependency checks, runtime results, and SonarQube analysis for the tagged revision. Use the tag for historical reproduction and keep results from later work under a separate evidence directory. GitHub documentation updates appear in a later npm archive when that version is published. [1.0.0 release and assets](https://github.com/vladislavsolodki/originwarrant/releases/tag/v1.0.0)
 
-1. Review the final verification manifest and the source changes, then commit the reviewed files and open a PR to `main`:
+Deliberate security-control mutation evaluation remains deferred. Version 1.0.0 recorded zero eligible trials, eight detected legitimate-operation regressions, and one inconclusive collector fault. [Requirements traceability](traceability.md)
 
-   ```sh
-   git switch -c release/1.0.0
-   git add -A -- CHANGELOG.md README.md package.json sonar-project.properties docs
-   git diff --cached --check
-   git commit -m "chore(release): promote OriginWarrant to 1.0.0"
-   git push -u origin release/1.0.0
-   gh pr create --base main --head release/1.0.0 --title "Release OriginWarrant 1.0.0" \
-     --body-file docs/release-notes-1.0.0.md
-   ```
+## Preparing a future release
 
-2. After merge, wait for **Verify / verify** and **CodeQL / analysis** on the exact final commit on `main`. Inspect the verification artifacts. Run the following in a fresh shell from the repository root. The source and check comparisons must pass before signing or publishing:
-
-   ```sh
-   set -eu
-   git switch main
-   git pull --ff-only origin main
-   release_sha=$(git rev-parse HEAD)
-   artifacts="$PWD/.verification/stable-1.0.0"
-   test -z "$(git status --porcelain)"
-
-   for check in verify analysis; do
-     result=$(gh api --method GET "repos/vladislavsolodki/originwarrant/commits/$release_sha/check-runs" \
-       -f check_name="$check" --jq '.check_runs[0].conclusion')
-     test "$result" = success
-   done
-
-   python3 - "$release_sha" "$artifacts/final-verification-manifest.json" <<'PY'
-   import hashlib
-   import json
-   import subprocess
-   import sys
-   from pathlib import Path
-
-   revision, manifest = sys.argv[1:]
-   expected = {row["path"]: row["sha256"] for row in json.loads(Path(manifest).read_text())["source"]["files"]}
-   paths = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", revision]).decode().split("\0")
-   actual = {
-       path: hashlib.sha256(subprocess.check_output(["git", "show", f"{revision}:{path}"])).hexdigest()
-       for path in paths if path
-   }
-   if actual != expected:
-       raise SystemExit("Release commit differs from the verified source inventory")
-   PY
-
-   (cd "$artifacts" && sha256sum --check SHA256SUMS)
-   git tag -s v1.0.0 "$release_sha" -m "OriginWarrant 1.0.0"
-   git verify-tag v1.0.0
-   git push origin refs/tags/v1.0.0
-   npm publish "$artifacts/originwarrant-1.0.0.tgz" --tag latest --access public
-   gh release create v1.0.0 "$artifacts/originwarrant-1.0.0.tgz" "$artifacts/SHA256SUMS" \
-     "$artifacts/final-verification-manifest.json" --verify-tag --latest \
-     --title "OriginWarrant 1.0.0" --notes-file docs/release-notes-1.0.0.md
-   ```
-
-3. Verify the registry integrity, dist-tag, GitHub release, and clean install:
-
-   ```sh
-   set -eu
-   artifacts="$PWD/.verification/stable-1.0.0"
-   expected_integrity="sha512-$(openssl dgst -sha512 -binary "$artifacts/originwarrant-1.0.0.tgz" | openssl base64 -A)"
-   test "$(npm view originwarrant@1.0.0 dist.integrity)" = "$expected_integrity"
-   test "$(npm view originwarrant dist-tags.latest)" = 1.0.0
-   gh release view v1.0.0 --json tagName,isDraft,isPrerelease,assets
-   consumer=$(mktemp -d)
-   cp examples/bound-counter.mjs "$consumer/"
-   cd "$consumer"
-   npm install --ignore-scripts --save-exact originwarrant@1.0.0
-   node --input-type=module -e 'await import("originwarrant"); await import("originwarrant/report")'
-   node_modules/.bin/originwarrant demo revocation > evidence.json
-   node_modules/.bin/originwarrant replay evidence.json
-   node bound-counter.mjs > bound.json
-   node_modules/.bin/originwarrant verify bound.json
-   ```
-
-All Git, npm registry, and GitHub release writes in this sequence are maintainer actions.
+1. Build the archive twice from the exact candidate source and compare the bytes. Check that the archive contains the compiled library and CLI, declarations, README, metadata, and license. Run both public imports and CLI replay in a clean consumer.
+2. Run the required local verification and SonarQube checks on the candidate. Keep the source fingerprint, coverage, analysis result, runtime capture, reproduction results, and package checksums together.
+3. Require **Verify / verify** and **CodeQL / analysis** to pass for the exact release commit. Match the archived source fingerprint to that commit before signing the tag and publishing the verified archive.
+4. After publication, download the npm and GitHub archives, verify the checksums, and rerun the clean consumer examples against the registry version.
